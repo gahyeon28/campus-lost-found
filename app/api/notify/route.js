@@ -1,4 +1,4 @@
-// 습득물 등록 직후 호출: 조건에 맞는 분실 알림 구독자에게 알림함 + 메일 발송
+// 습득물 등록·수정 직후 호출: 조건에 맞는 분실 알림 구독자에게 알림함 + 메일 발송
 import nodemailer from 'nodemailer';
 import { requireUser, adminClient, json } from '@/lib/server';
 
@@ -8,7 +8,7 @@ export async function POST(req) {
   const { itemId } = await req.json().catch(() => ({}));
   if (!Number.isInteger(itemId)) return json({ error: '잘못된 요청입니다.' }, 400);
 
-  // 본인 게시물인지, 이미 발송했는지는 DB 함수가 확인하고 한 번만 결과를 돌려준다.
+  // 본인 게시물인지, 이미 알린 사람인지는 DB 함수가 확인하고 새로 맞는 사람만 돌려준다.
   const admin = adminClient();
   const { data: targets, error } = await admin.rpc('notify_matches', { p_item_id: itemId, p_owner: user.id });
   if (error) return json({ error: error.message }, 500);

@@ -12,6 +12,7 @@ export default function AlertForm({ onClose, onSaved }) {
   const { user } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState(null);
+  const [existing, setExisting] = useState(null); // 이미 올라와 있던 맞는 물건
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   // 누른 순서대로 동선에 추가, 다시 누르면 뺀다.
@@ -23,14 +24,17 @@ export default function AlertForm({ onClose, onSaved }) {
     e.preventDefault();
     const keywords = form.keywords.split(',').map((k) => k.trim()).filter(Boolean).slice(0, 10);
     if (!keywords.length) return setMsg({ error: '키워드를 하나 이상 입력해주세요.' });
-    const { error } = await supabase().from('watches').insert({
+    setExisting(null);
+    const { data: watch, error } = await supabase().from('watches').insert({
       keywords,
       category: form.category || null,
       color: form.color || null,
       buildings: form.buildings.length ? form.buildings : null,
       lost_from: form.lost_from || null,
-    });
+    }).select('id').single();
     if (error) return setMsg({ error: error.message });
+    const { data: found } = await supabase().rpc('watch_existing_matches', { p_watch_id: watch.id });
+    setExisting(found || []);
     setForm(EMPTY);
     setMsg({ ok: `알림을 등록했어요. 비슷한 습득물이 올라오면 ${user.email} 로 알려드릴게요.` });
     onSaved?.();
@@ -95,6 +99,22 @@ export default function AlertForm({ onClose, onSaved }) {
         </div>
 
         {msg && <p className={msg.error ? 'error' : 'ok'}>{msg.error || msg.ok}</p>}
+        {existing && (
+          <div className="box purple">
+            {existing.length === 0 ? '최근 30일 안에 이미 올라온 물건 중에는 조건에 맞는 게 없어요.' : (
+              <>
+                <b>이미 올라와 있는 비슷한 물건 {existing.length}개</b>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  {existing.map((it) => (
+                    <li key={it.item_id}>
+                      {/* 오버레이에서도 확실히 닫히도록 일반 링크로 이동 */}<a href={`/items/${it.item_id}`}><b>{it.title}</b></a> · {it.building}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         <div className="form-actions">
           {onClose ? <button type="button" className="btn" onClick={onClose}>취소</button> : <span />}
           <button className="primary">분실 알림 조건 저장하기</button>

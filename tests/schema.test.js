@@ -396,3 +396,31 @@ test('분실 알림 동선: 동선 안의 건물에서 습득된 물건만 알�
   assert.deepEqual(sent, [OWNER.email, R4.email].sort(), '중앙도서관 습득물 → 동선에 중앙도서관 있는 사람과 전체 구독자만');
 });
 
+test('알림 보완: 수정으로 새로 맞게 되면 알리고, 이미 알린 사람에겐 다시 안 보낸다', async () => {
+  await as(OWNER, `insert into watches (keywords, color) values ('{필통}', '빨강')`);
+  const [{ id }] = await as(FINDER, 'select create_item($1::jsonb) as id', [newItem({ title: '파란 필통', color: '파랑', tags: [], description: '' })]);
+  assert.equal((await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id])).length, 0, '색이 달라 알림 없음');
+
+  await as(FINDER, 'select update_item($1, $2::jsonb)', [id, newItem({ title: '빨간 필통', color: '빨강', tags: [], description: '' })]);
+  const sent = await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id]);
+  assert.deepEqual(sent.map((s) => s.email), [OWNER.email], '수정 후 조건이 맞아 알림');
+
+  await as(FINDER, 'select update_item($1, $2::jsonb)', [id, newItem({ title: '빨간 필통 (지퍼)', color: '빨강', tags: [], description: '' })]);
+  assert.equal((await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id])).length, 0, '다시 수정해도 중복 발송 없음');
+  assert.equal((await as(OWNER, 'select * from notifications where item_id = $1', [id])).length, 1);
+});
+
+test('알림 보완: 알림을 나중에 등록하면 이미 올라온 맞는 물건을 돌려준다', async () => {
+  const [{ id }] = await as(FINDER, 'select create_item($1::jsonb) as id', [newItem({ title: '초록 텀블러', color: '초록', category: '기타', tags: [], description: '' })]);
+  await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id]); // 이때는 구독자 없음
+
+  const [{ id: wid }] = await as(R4, `insert into watches (keywords, color) values ('{텀블러}', '초록') returning id`);
+  const found = await as(R4, 'select * from watch_existing_matches($1)', [wid]);
+  assert.deepEqual(found.map((f) => Number(f.item_id)), [Number(id)]);
+  await assert.rejects(as(OTHER, 'select * from watch_existing_matches($1)', [wid]), /찾을 수 없/, '남의 알림 조건은 조회 불가');
+  await assert.rejects(as(R4, 'select * from watch_hits'), /permission denied/);
+
+  await as(FINDER, 'select update_item($1, $2::jsonb)', [id, newItem({ title: '초록 텀블러 500ml', color: '초록', category: '기타', tags: [], description: '' })]);
+  assert.equal((await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id])).length, 0, '이미 보여준 물건은 수정돼도 메일 안 감');
+});
+

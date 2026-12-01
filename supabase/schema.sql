@@ -552,39 +552,69 @@ drop trigger if exists on_report on public.reports;
 create trigger on_report after insert on public.reports
   for each row execute function public.on_report();
 
--- 새 습득물과 맞는 분실 알림을 찾아 알림함에 넣고, 메일 보낼 주소를 돌려준다.
--- 서버(/api/notify)만 service_role 키로 호출한다. 한 번만 발송되도록 notified 플래그를 쓴다.
+-- 알림 조건 하나와 습득물 하나가 맞는지. 새 물건 등록·수정 때와 알림 등록 때 같은 기준을 쓴다.
+create or replace function public.watch_matches(w public.watches, i public.items)
+returns boolean
+language sql stable set search_path = public
+as $$
+  with t as (select lower(concat_ws(' ', i.title, i.brand, i.description, array_to_string(i.tags, ' '))) as txt)
+  select w.active
+     and w.user_id <> i.owner_id
+     and i.status = '보관중' and not i.hidden
+     and (w.category  is null or w.category = i.category)
+     and (w.color     is null or i.color is null or w.color = i.color) -- 습득자가 색을 안 고른 물건도 놓치지 않게
+     and (w.buildings is null or i.building = any(w.buildings))         -- 등록한 동선 안의 건물에서 나온 물건만
+     and (w.lost_from is null or i.found_at >= w.lost_from)
+     and exists (
+       select 1 from unnest(w.keywords) k, t
+       where position(lower(trim(k)) in t.txt) > 0
+          or exists (  -- 동의어: '에어팟'으로 등록하면 '버즈', '이어폰'이 들어간 물건도 찾는다
+               select 1 from public.keyword_synonyms a
+               join public.keyword_synonyms b on b.grp = a.grp
+               where a.word = lower(trim(k)) and position(b.word in t.txt) > 0))
+$$;
+revoke execute on function public.watch_matches(public.watches, public.items) from public, anon, authenticated;
+
+-- 어떤 알림 조건에 어떤 물건을 이미 알렸는지. 물건을 수정해도 같은 사람에게 두 번 보내지 않는다.
+do $$
+begin
+  if to_regclass('public.watch_hits') is null then
+    create table public.watch_hits (
+      watch_id   bigint not null references public.watches on delete cascade,
+      item_id    bigint not null references public.items on delete cascade,
+      created_at timestamptz not null default now(),
+      primary key (watch_id, item_id)
+    );
+    alter table public.watch_hits enable row level security;
+    revoke all on public.watch_hits from anon, authenticated;
+    -- 예전 방식(물건당 1회)으로 이미 알림을 보낸 물건은 보낸 것으로 기록해 둔다.
+    insert into public.watch_hits (watch_id, item_id)
+    select w.id, i.id from public.watches w join public.items i on i.notified
+    where public.watch_matches(w, i);
+  end if;
+end $$;
+
+-- 습득물이 등록되거나 수정되면 맞는 분실 알림을 찾아 알림함에 넣고, 메일 보낼 주소를 돌려준다.
+-- 서버(/api/notify)만 service_role 키로 호출한다. 이미 알린 (알림 조건, 물건) 짝에는 다시 보내지 않는다.
 create or replace function public.notify_matches(p_item_id bigint, p_owner uuid)
 returns table (email text, keywords text[])
 language plpgsql security definer set search_path = public
 as $$
-declare v_item public.items; v_text text;
+declare v_item public.items;
 begin
   update public.items set notified = true
-   where id = p_item_id and owner_id = p_owner and not notified and not hidden
+   where id = p_item_id and owner_id = p_owner and not hidden
   returning * into v_item;
   if not found then return; end if;
 
-  v_text := lower(concat_ws(' ', v_item.title, v_item.brand, v_item.description, array_to_string(v_item.tags, ' ')));
-
   return query
-  with matched as (
-    select w.user_id, w.email, w.keywords
-    from public.watches w
-    where w.active
-      and w.user_id <> v_item.owner_id
-      and (w.category is null or w.category = v_item.category)
-      and (w.color    is null or v_item.color is null or w.color = v_item.color) -- 습득자가 색을 안 고른 물건도 놓치지 않게
-      and (w.buildings is null or v_item.building = any(w.buildings)) -- 등록한 동선 안의 건물에서 나온 물건만
-      and (w.lost_from is null or v_item.found_at >= w.lost_from)
-      and exists (
-        select 1 from unnest(w.keywords) k
-        where position(lower(trim(k)) in v_text) > 0
-           or exists (  -- 동의어: '에어팟'으로 등록하면 '버즈', '이어폰'이 들어간 물건도 찾는다
-                select 1 from public.keyword_synonyms a
-                join public.keyword_synonyms b on b.grp = a.grp
-                where a.word = lower(trim(k)) and position(b.word in v_text) > 0)
-      )
+  with hits as (
+    insert into public.watch_hits (watch_id, item_id)
+    select w.id, v_item.id from public.watches w where public.watch_matches(w, v_item)
+    on conflict do nothing
+    returning watch_id
+  ), matched as (
+    select w.user_id, w.email, w.keywords from public.watches w join hits h on h.watch_id = w.id
   ), noti as (
     insert into public.notifications (user_id, item_id, title, body)
     select distinct m.user_id, v_item.id, '찾던 물건과 비슷한 습득물이 등록됐어요',
@@ -594,6 +624,35 @@ begin
   select distinct on (m.email) m.email, m.keywords from matched m;
 end;
 $$;
+
+-- 분실 알림을 새로 등록한 사람에게, 이미 올라와 있던 맞는 물건(최근 30일, 최대 20건)을 돌려준다.
+-- 돌려준 물건은 알린 것으로 기록해, 나중에 그 물건이 수정돼도 메일이 다시 가지 않게 한다.
+create or replace function public.watch_existing_matches(p_watch_id bigint)
+returns table (item_id bigint, title text, building text, found_at timestamptz)
+language plpgsql security definer set search_path = public
+as $$
+#variable_conflict use_column
+declare v_watch public.watches;
+begin
+  select * into v_watch from public.watches w where w.id = p_watch_id and w.user_id = auth.uid();
+  if not found then raise exception '알림 조건을 찾을 수 없습니다.'; end if;
+
+  return query
+  with m as (
+    select i.id, i.title, i.building, i.found_at from public.items i
+    where i.found_at >= now() - interval '30 days' and public.watch_matches(v_watch, i)
+    order by i.found_at desc
+    limit 20
+  ), hits as (
+    insert into public.watch_hits (watch_id, item_id)
+    select v_watch.id, m.id from m
+    on conflict do nothing
+  )
+  select m.id, m.title, m.building, m.found_at from m;
+end;
+$$;
+revoke execute on function public.watch_existing_matches(bigint) from public, anon;
+grant execute on function public.watch_existing_matches(bigint) to authenticated;
 
 -- AI 태깅 1회 사용: 오늘(한국 시간) 사용 횟수가 한도 미만이면 1 늘리고 true, 아니면 false.
 -- 서버(/api/tag)만 service_role 키로 호출한다.

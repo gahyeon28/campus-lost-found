@@ -108,6 +108,8 @@ export default function ItemForm({ item }) {
       if (editing) {
         const { error: rpcErr } = await supabase().rpc('update_item', { p_item_id: item.id, p: payload, p_answer });
         if (rpcErr) throw new Error(rpcErr.message);
+        // 수정으로 새로 조건이 맞게 된 사람에게만 알린다 (이미 알린 사람은 DB가 걸러냄)
+        authedFetch('/api/notify', { itemId: item.id }).catch((err) => console.warn('알림 발송 실패', err));
         router.push(`/items/${item.id}`);
         return;
       }
