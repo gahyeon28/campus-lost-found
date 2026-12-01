@@ -37,6 +37,8 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase().auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+    // 가입 때 넣는 값은 이미 있는 계정에는 저장되지 않으므로, 로그인 후 AI 동의를 따로 저장한다.
+    if (!error && agreeAi) await supabase().auth.updateUser({ data: { consent_ai: true } });
     setBusy(false);
     if (error) setMsg({ error: '코드가 맞지 않거나 만료되었어요.' });
   }

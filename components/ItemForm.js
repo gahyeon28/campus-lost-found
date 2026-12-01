@@ -54,10 +54,18 @@ export default function ItemForm({ item }) {
       const img = await shrinkImage(file);
       setPhoto(img);
       if (aiConsent) runAi(img);
-      else setAi({ state: 'idle', msg: 'AI 자동 입력에 동의하지 않아 직접 입력해주세요.', recommended: false });
+      else setAi({ state: 'idle', msg: 'AI 자동 입력에 동의하지 않아 직접 입력해주세요. 위의 동의에 체크하면 바로 자동 입력돼요.', recommended: false });
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  // 동의 기능 전에 가입한 계정도 여기서 동의·철회할 수 있다 (로그인 때의 동의는 첫 가입 때만 저장됨).
+  async function setAiConsent(on) {
+    const { error: err } = await supabase().auth.updateUser({ data: { consent_ai: on } });
+    if (err) return setError('동의 설정을 저장하지 못했어요: ' + err.message);
+    if (on && photo) runAi(photo);
+    else if (!on) setAi({ state: 'idle', msg: '', recommended: false });
   }
 
   async function runAi(img) {
@@ -142,6 +150,10 @@ export default function ItemForm({ item }) {
             <span className="drop-icon">📷</span>
             <b>직접 사진 파일 업로드</b>
             <span className="muted">긴 변 1280px 자동 압축</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={aiConsent} onChange={(e) => setAiConsent(e.target.checked)} />
+            [선택] 사진을 AI 자동 태깅 서비스(Gemini)로 보내 물건 정보를 자동으로 채우는 데 동의합니다
           </label>
           {photo && <img src={photo.preview} alt="미리보기" style={{ maxWidth: 260, borderRadius: 12 }} />}
           {ai.msg && <div className={`box ${ai.state === 'error' ? 'red' : 'purple'}`}>{ai.msg}</div>}
