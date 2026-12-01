@@ -424,3 +424,19 @@ test('알림 보완: 알림을 나중에 등록하면 이미 올라온 맞는 �
   assert.equal((await as('service', 'select * from notify_matches($1, $2)', [id, FINDER.id])).length, 0, '이미 보여준 물건은 수정돼도 메일 안 감');
 });
 
+test('사진은 비공개: 로그인한 학교 사용자만, 숨겨진 게시물 사진은 작성자·관리자만 본다', async () => {
+  const path = `${FINDER.id}/private.jpg`;
+  await as(FINDER, `insert into storage.objects (bucket_id, name) values ('item-images', $1)`, [path]);
+  const [{ id }] = await as(FINDER, 'select create_item($1::jsonb) as id', [newItem({ title: '사진 공개 범위', image_path: path })]);
+  const see = async (u) => (await as(u, `select name from storage.objects where bucket_id = 'item-images' and name = $1`, [path])).length;
+
+  assert.equal((await db.query("select public from storage.buckets where id = 'item-images'")).rows[0].public, false);
+  assert.equal(await see(OTHER), 1, '로그인한 사용자는 볼 수 있음');
+  assert.equal((await as(null, `select name from storage.objects`).catch(() => [])).length, 0, '로그인 안 하면 안 보임');
+
+  await db.query('update public.items set hidden = true where id = $1', [id]);
+  assert.equal(await see(OTHER), 0, '숨겨진 게시물 사진은 안 보임');
+  assert.equal(await see(FINDER), 1, '작성자는 보임');
+  assert.equal(await see(ADMIN), 1, '관리자는 보임');
+});
+

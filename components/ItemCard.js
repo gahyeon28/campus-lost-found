@@ -1,3 +1,5 @@
+'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CATEGORY_EMOJI } from '@/lib/constants';
 import { imageUrl } from '@/lib/supabase';
@@ -13,9 +15,22 @@ export function formatDateTime(iso) {
 }
 
 export function Thumb({ item, tall }) {
-  const src = imageUrl(item.image_path);
+  const [src, setSrc] = useState(null);
+  const [retried, setRetried] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    imageUrl(item.image_path).then((u) => alive && setSrc(u));
+    return () => { alive = false; };
+  }, [item.image_path]);
+  // 화면을 오래 열어 둬 임시 링크가 만료되면 새 링크를 한 번 받아 다시 보여준다.
+  const refresh = () => {
+    if (retried) return;
+    setRetried(true);
+    imageUrl(item.image_path, { fresh: true }).then(setSrc);
+  };
+  if (item.image_path && !src) return <div className={`thumb ${tall ? 'tall' : ''}`} aria-label="사진 불러오는 중" />;
   return src
-    ? <img className={`thumb ${tall ? 'tall' : ''}`} src={src} alt={item.title} />
+    ? <img className={`thumb ${tall ? 'tall' : ''}`} src={src} alt={item.title} onLoad={() => setRetried(false)} onError={refresh} />
     : <div className={`thumb empty ${tall ? 'tall' : ''}`}>{CATEGORY_EMOJI[item.category] || '📦'}</div>;
 }
 

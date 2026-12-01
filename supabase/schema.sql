@@ -906,8 +906,27 @@ grant execute on function public.notify_matches(bigint, uuid) to service_role;
 
 -- ── 7. 사진 저장소 ───────────────────────────────────────────
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('item-images', 'item-images', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+values ('item-images', 'item-images', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
+-- 사진은 비공개. 로그인한 사람에게만 화면이 1시간짜리 임시 링크(signed URL)를 받아 보여준다.
+update storage.buckets set public = false where id = 'item-images' and public;
+
+-- 이 사진을 볼 수 있는지: 내가 올린 사진, 관리자, 숨겨지지 않은 게시물의 사진
+create or replace function public.can_view_image(p_name text)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select public.is_school_email() and (
+       split_part(p_name, '/', 1) = auth.uid()::text
+    or public.is_admin()
+    or exists (select 1 from public.items i where i.image_path = p_name and not i.hidden));
+$$;
+revoke execute on function public.can_view_image(text) from public, anon;
+grant execute on function public.can_view_image(text) to authenticated;
+
+drop policy if exists "item images read signed in" on storage.objects;
+create policy "item images read signed in" on storage.objects for select to authenticated
+  using (bucket_id = 'item-images' and public.can_view_image(name));
 
 drop policy if exists "item images upload own folder" on storage.objects;
 create policy "item images upload own folder" on storage.objects for insert to authenticated
