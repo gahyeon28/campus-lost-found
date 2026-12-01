@@ -44,7 +44,7 @@ export default function Feed() {
     <>
       <section className="hero hero-row">
         <div className="hero-text">
-          <span className="hero-pill">✨ 가천대 글로벌캠퍼스 전용 분실물 네트워크</span>
+          <span className="hero-pill">가천대 글로벌캠퍼스 전용 분실물 네트워크</span>
           <h1 className="hero-title">잃어버린 물건을 찾고 계신가요?</h1>
           <p>건물·광장, 카테고리, 색상 필터로 빠르게 검색하거나 분실 알림을 등록해 두세요.</p>
         </div>
