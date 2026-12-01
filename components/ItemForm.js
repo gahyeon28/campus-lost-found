@@ -186,7 +186,7 @@ export default function ItemForm({ item }) {
           <h3 className="step">3. 습득 건물·광장 선택 (지도 번호 클릭 또는 목록 선택)</h3>
           <MapPicker value={form} onChange={(v) => setForm((f) => ({ ...f, ...v }))} />
           <div className="row">
-            <label>건물·광장 (1~22 · A~F) *
+            <label>건물·광장 *
               <select value={form.building} onChange={(e) => {
                 const b = BUILDINGS.find((x) => x.name === e.target.value);
                 setForm({ ...form, building: e.target.value, lat: b?.lat ?? null, lng: b?.lng ?? null });

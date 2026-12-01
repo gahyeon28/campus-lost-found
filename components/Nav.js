@@ -48,7 +48,7 @@ export default function Nav() {
     <header className="nav">
       <div className="nav-top">
         <Link href="/" className="brand">
-          <span className="brand-logo">📍</span>
+          <img className="brand-logo" src="/gachon-symbol.png" alt="" />
           <span>가천 <em>분실물 찾기</em></span>
         </Link>
         {user && (

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
-import { SCHOOL_DOMAIN, isSchoolEmail } from '@/lib/constants';
+import { SCHOOL_DOMAIN } from '@/lib/constants';
 
 export default function LoginPage() {
   const { user } = useAuth();
@@ -24,11 +24,11 @@ export default function LoginPage() {
     e.preventDefault();
     const addr = email.trim().toLowerCase();
     if (!agreeReq) return setMsg({ error: '개인정보 수집·이용에 동의해주세요.' });
-    if (!isSchoolEmail(addr)) return setMsg({ error: `학교 이메일(@${SCHOOL_DOMAIN})만 사용할 수 있어요.` });
+    // 학교 메일 여부는 가입 단계에서 DB가 확인한다 (관리자가 허용한 개별 주소도 통과).
     setBusy(true);
     const { error } = await supabase().auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, data: { consent_required_at: new Date().toISOString(), consent_ai: agreeAi } } });
     setBusy(false);
-    if (error) return setMsg({ error: error.message.includes('Database error') ? '학교 이메일로만 가입할 수 있어요.' : error.message });
+    if (error) return setMsg({ error: error.message.includes('Database error') ? `학교 이메일(@${SCHOOL_DOMAIN})만 사용할 수 있어요.` : error.message });
     setSent(true);
     setMsg({ ok: '인증 코드를 보냈어요. 메일함(스팸함 포함)을 확인해주세요.' });
   }
@@ -46,7 +46,7 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <div className="login-brand">
-        <span className="login-logo">📍</span>
+        <img className="login-logo" src="/gachon-symbol.png" alt="" />
         <b className="login-name">가천 <span>분실물 찾기</span></b>
       </div>
 

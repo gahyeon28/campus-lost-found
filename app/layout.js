@@ -20,6 +20,10 @@ export default function RootLayout({ children, modal }) {
           <Nav />
           <main className="container">{children}</main>
           {modal}
+          <footer className="site-footer">
+            <b>가천 분실물 찾기</b> · 기초공학설계 팀 프로젝트<br />
+            학생이 만든 서비스로, 가천대학교 공식 서비스가 아닙니다.
+          </footer>
         </AuthProvider>
       </body>
     </html>

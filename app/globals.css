@@ -1,4 +1,4 @@
-/* 팀 시안(ui_ux.tsx)의 slate + blue 톤. 클래스 이름은 기존 페이지 그대로 */
+/* 가천대 CI 색상(딥 코발트 블루·딥 네이비 + 바람개비 3색) 기반. 클래스 이름은 기존 페이지 그대로 */
 :root {
   --bg: #f8fafc;          /* slate-50 */
   --card: #ffffff;
@@ -8,16 +8,16 @@
   --text: #0f172a;        /* slate-900 */
   --text-2: #334155;      /* slate-700 */
   --muted: #64748b;       /* slate-500 */
-  --primary: #0047AB;     /* 가천 코발트 블루 (메인) */
-  --primary-hover: #003882;
-  --primary-soft: #EAF1FB;
-  --primary-line: #BBD0F0;
-  --accent-orange: #FF7A1A; /* 가천 포인트 */
-  --accent-green: #6CC644;
-  --accent-sky: #5BC8F5;
+  --primary: #004E9E;     /* CI 딥 코발트 블루 (메인) */
+  --primary-hover: #002F6C; /* CI 딥 네이비 */
+  --primary-soft: #E8F0F9;
+  --primary-line: #B3CBE6;
+  --accent-orange: #F37021; /* CI 박애 오렌지 */
+  --accent-green: #7AC143;  /* CI 봉사 밝은녹색 */
+  --accent-sky: #00A0E9;    /* CI 애국 밝은파란색 */
   --danger: #e11d48;      /* rose-600 */
   --danger-hover: #be123c;
-  --ring: 0 0 0 3px rgba(0, 71, 171, .15);
+  --ring: 0 0 0 3px rgba(0, 78, 158, .15);
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, .05);
 }
 * { box-sizing: border-box; }
@@ -43,11 +43,11 @@ h1, h2, h3 { margin: 0 0 12px; font-weight: 800; letter-spacing: -0.01em; }
 .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .brand em { font-style: normal; color: var(--primary); }
 .brand-logo { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #0047AB, #0059C8); font-size: 18px; }
+  background: linear-gradient(135deg, #002F6C, #004E9E); font-size: 18px; }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 .icon-btn-outline { width: 40px; height: 40px; padding: 0; border-radius: 999px; color: var(--text-2); }
 .btn-cta { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 700;
-  color: #fff; background: linear-gradient(90deg, #0047AB, #0059C8); }
+  color: #fff; background: linear-gradient(90deg, #002F6C, #004E9E); }
 .btn-cta:hover { color: #fff; opacity: .92; }
 .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 0; border-top: 1px solid var(--line-soft); }
 .nav-tabs a { display: inline-flex; align-items: center; padding: 12px 16px; font-size: 14px; font-weight: 700; color: var(--muted);
@@ -60,7 +60,7 @@ h1, h2, h3 { margin: 0 0 12px; font-weight: 800; letter-spacing: -0.01em; }
 .link:hover { color: var(--danger); }
 
 /* hero (상단 요약 배너) */
-.hero { background: linear-gradient(90deg, #0047AB 0%, #0059C8 100%); color: #fff;
+.hero { background: linear-gradient(90deg, #002F6C 0%, #004E9E 100%); color: #fff;
   border-radius: 16px; padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow-xs); }
 .hero h1 { font-size: 24px; color: #fff; margin: 0; }
 .hero p { margin: 6px 0 0; color: #dbeafe; font-size: 14px; }
@@ -83,12 +83,12 @@ h1, h2, h3 { margin: 0 0 12px; font-weight: 800; letter-spacing: -0.01em; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 6px;
   font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: var(--soft); color: var(--text-2); }
-.b-keep { background: #F1FAEA; color: #3E8E1E; border-color: #C5E8AD; }   /* emerald */
-.b-wait { background: #FFF3E8; color: #C75A00; border-color: #FFD2A8; }   /* amber */
+.b-keep { background: #F0F8E8; color: #3F7A17; border-color: #C9E6AE; }   /* CI 녹색 */
+.b-wait { background: #FEF0E7; color: #B8500F; border-color: #FBC9A7; }   /* CI 오렌지 */
 .b-done { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }   /* slate */
 .b-long { background: #fff1f2; color: #be123c; border-color: #fecdd3; }   /* rose */
 .b-cat, .b-color { background: #fff; color: var(--text-2); border-color: var(--line); font-weight: 600; }
-.b-quiz { background: var(--primary-soft); color: var(--primary); border-color: #dbeafe; }
+.b-quiz { background: #E5F5FD; color: #006C9E; border-color: #A6DDF6; }   /* CI 밝은파랑 */
 
 /* forms */
 form, .stack { display: flex; flex-direction: column; gap: 16px; }
@@ -196,7 +196,7 @@ table.info td:first-child { width: 96px; color: var(--muted); font-weight: 600; 
 .login-wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .login-brand { display: flex; align-items: center; gap: 12px; }
 .login-logo { width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #0047AB, #0059C8); font-size: 20px; color: #fff; }
+  background: linear-gradient(135deg, #002F6C, #004E9E); font-size: 20px; color: #fff; }
 .login-name { font-size: 18px; color: var(--text); }
 .login-name span { color: var(--primary); }
 .login-hero { text-align: center; padding: 8px 0 0; }
@@ -207,7 +207,7 @@ table.info td:first-child { width: 96px; color: var(--muted); font-weight: 600; 
 .login-card h2 { margin: 8px 0 0; font-size: 22px; }
 .login-card p { margin: 0; line-height: 1.6; }
 .login-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: 24px; }
-.btn.primary.gradient, button.primary.gradient { background: linear-gradient(90deg, #0047AB, #0059C8); border-color: transparent; padding: 14px 16px; }
+.btn.primary.gradient, button.primary.gradient { background: linear-gradient(90deg, #002F6C, #004E9E); border-color: transparent; padding: 14px 16px; }
 .login-card .stack { gap: 14px; margin-top: 8px; }
 .login-card .check { align-items: flex-start; font-weight: 500; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .login-card .check input { margin-top: 2px; flex-shrink: 0; }
@@ -229,3 +229,16 @@ table.info td:first-child { width: 96px; color: var(--muted); font-weight: 600; 
 .seg-btn { border: 0; background: transparent; padding: 8px 14px; color: #475569; }
 .seg-btn:hover { background: transparent; color: var(--text); }
 .seg-btn.on { background: #fff; color: var(--text); box-shadow: var(--shadow-xs); }
+
+/* 맨 위 4색 리본 (CI 색상) */
+.nav::before { content: ''; display: block; height: 4px; margin: 0 -24px;
+  background: linear-gradient(90deg, var(--primary-hover) 0 40%, var(--accent-orange) 40% 60%, var(--accent-green) 60% 80%, var(--accent-sky) 80% 100%); }
+@media (max-width: 720px) { .nav::before { margin: 0 -16px; } }
+
+/* 푸터 */
+.site-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 13px; line-height: 1.7;
+  padding: 20px 24px 28px; text-align: center; }
+.site-footer b { color: var(--primary-hover); }
+
+/* 학교 심벌 로고: 배경 상자 없이 표시 */
+img.brand-logo, img.login-logo { background: none; object-fit: contain; border-radius: 0; }
