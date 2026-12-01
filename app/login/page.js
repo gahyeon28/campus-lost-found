@@ -51,7 +51,7 @@ export default function LoginPage() {
       </div>
 
       <section className="login-hero">
-        <span className="hero-pill">✨ AI 자동 태깅 · 조건 기반 분실 알림 · 본인 확인 퀴즈</span>
+        <span className="hero-pill">AI 자동 태깅 · 조건 기반 분실 알림 · 본인 확인 퀴즈</span>
         <h1 className="hero-title">가천대 구성원 전용 분실물 플랫폼</h1>
         <p>분실 조건만 등록하면 일치하는 습득물이 올라올 때 바로 알려드립니다.</p>
       </section>

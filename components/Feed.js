@@ -42,10 +42,12 @@ export default function Feed() {
 
   return (
     <>
-      <section className="hero">
-        <span className="hero-pill">✨ 가천대 글로벌캠퍼스 전용 분실물 네트워크</span>
-        <h1 className="hero-title">잃어버린 물건을 찾고 계신가요?</h1>
-        <p>건물·광장, 카테고리, 색상 필터로 빠르게 검색하거나 분실 알림을 등록해 두세요.</p>
+      <section className="hero hero-row">
+        <div className="hero-text">
+          <span className="hero-pill">✨ 가천대 글로벌캠퍼스 전용 분실물 네트워크</span>
+          <h1 className="hero-title">잃어버린 물건을 찾고 계신가요?</h1>
+          <p>건물·광장, 카테고리, 색상 필터로 빠르게 검색하거나 분실 알림을 등록해 두세요.</p>
+        </div>
         <div className="hero-actions">
           <Link href="/alerts" className="btn ghost-light">🔔 분실 알림 설정</Link>
           <Link href="/items/new" className="btn white">+ 습득물 등록</Link>

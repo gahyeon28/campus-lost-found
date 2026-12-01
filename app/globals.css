@@ -242,3 +242,26 @@ table.info td:first-child { width: 96px; color: var(--muted); font-weight: 600; 
 
 /* 학교 심벌 로고: 배경 상자 없이 표시 */
 img.brand-logo, img.login-logo { background: none; object-fit: contain; border-radius: 0; }
+
+/* 배너 오른쪽 바람개비 워터마크 */
+.hero { position: relative; overflow: hidden; }
+.hero > * { position: relative; z-index: 1; }
+.hero::after { content: ''; position: absolute; right: 40px; top: 50%; width: 130px; height: 130px; transform: translateY(-50%);
+  background: url('/gachon-pinwheel.png') center / contain no-repeat; opacity: .22; pointer-events: none; }
+@media (max-width: 720px) { .hero::after { width: 80px; height: 80px; right: 12px; opacity: .15; } }
+
+/* 피드 배너: 글은 왼쪽, 버튼은 오른쪽 */
+.hero-row { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; padding: 32px 36px; }
+.hero-row .hero-text { flex: 1 1 420px; }
+.hero-row .hero-pill { font-size: 14px; }
+.hero-row .hero-title { font-size: 34px; margin: 10px 0 8px; }
+.hero-row p { font-size: 16px; line-height: 1.6; }
+.hero-row .hero-actions { margin-top: 0; align-self: flex-end; } /* 버튼은 오른쪽 아래, 바람개비는 그 위 */
+.hero-row::after { top: 14px; right: 28px; transform: none; }
+.hero-row .btn { font-size: 16px; padding: 14px 22px; }
+@media (max-width: 720px) {
+  .hero-row { padding: 24px 20px; }
+  .hero-row .hero-title { font-size: 26px; }
+  .hero-row p { font-size: 14px; }
+  .hero-row .hero-actions { margin-right: 0; }
+}
