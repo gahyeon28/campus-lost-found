@@ -440,3 +440,18 @@ test('사진은 비공개: 로그인한 학교 사용자만, 숨겨진 게시물
   assert.equal(await see(ADMIN), 1, '관리자는 보임');
 });
 
+test('개별 허용 메일: 표에 넣은 주소만 가입·신고 가능, 같은 도메인의 다른 주소는 거부', async () => {
+  const T = { id: '77777777-7777-7777-7777-777777777777', email: 'tester@gmail.com' };
+  await assert.rejects(db.query('insert into auth.users (id, email) values ($1, $2)', [T.id, T.email]), /학교|school|이메일/i);
+  await db.query(`insert into public.allowed_emails (email) values ('tester@gmail.com')`);
+  await db.query('insert into auth.users (id, email) values ($1, $2)', [T.id, T.email]);
+  await assert.rejects(db.query(`insert into auth.users (id, email) values ('77777777-7777-7777-7777-777777777778', 'other@gmail.com')`));
+  await assert.rejects(db.query(`insert into public.allowed_emails (email) values ('Upper@Gmail.com')`), /check/);
+
+  const [{ id }] = await as(FINDER, 'select create_item($1::jsonb) as id', [newItem({ title: '허용 메일 신고 테스트' })]);
+  await as(T, `insert into reports (item_id, reason) values ($1, '허위 게시물')`, [id]);
+  assert.equal((await as(T, 'select id from items_view where id = $1', [id])).length, 1, '허용 메일 사용자는 피드를 봄');
+  assert.equal((await as(T, 'select * from allowed_emails').catch(() => [])).length, 0, '허용 목록은 사용자가 못 읽음');
+  assert.equal((await as('service', 'select public.is_school_email($1) ok', [T.email]))[0].ok, true);
+});
+

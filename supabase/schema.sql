@@ -8,7 +8,13 @@ create table if not exists public.allowed_domains (
   domain text primary key check (domain = lower(domain) and domain not like '%@%')
 );
 
--- 학교 메일이면 true. 서브도메인(@stu.school.ac.kr)도 허용.
+-- 학교 메일이 아니어도 테스트 등으로 꼭 허용할 개별 주소. Table Editor에서 소문자로 추가한다.
+-- 주소는 GitHub에 올리지 않고 Supabase에만 넣는다.
+create table if not exists public.allowed_emails (
+  email text primary key check (email = lower(email) and email like '%_@_%')
+);
+
+-- 학교 메일이거나 개별 허용 주소면 true. 서브도메인(@stu.school.ac.kr)도 허용.
 create or replace function public.is_school_email(p_email text default (auth.jwt() ->> 'email'))
 returns boolean
 language sql stable security definer set search_path = public
@@ -17,7 +23,7 @@ as $$
     select 1 from public.allowed_domains d
     where split_part(lower(coalesce(p_email, '')), '@', 2) = d.domain
        or split_part(lower(coalesce(p_email, '')), '@', 2) like '%.' || d.domain
-  );
+  ) or exists (select 1 from public.allowed_emails e where e.email = lower(coalesce(p_email, '')));
 $$;
 
 -- 가입 단계에서 학교 메일이 아니면 막는다 (클라이언트 검사만으로는 우회 가능하므로).
@@ -220,6 +226,7 @@ create table if not exists public.tag_usage (
 
 -- ── 4. 권한 (RLS) ────────────────────────────────────────────
 alter table public.allowed_domains enable row level security;
+alter table public.allowed_emails  enable row level security;
 alter table public.items           enable row level security;
 alter table public.item_secrets    enable row level security;
 alter table public.claim_attempts  enable row level security;
@@ -233,7 +240,7 @@ alter table public.keyword_synonyms enable row level security;
 alter table public.admin_logs      enable row level security;
 
 -- Supabase는 새 테이블에 ALL 권한을 기본 부여하므로 먼저 회수하고 필요한 것만 다시 준다.
-revoke all on public.allowed_domains, public.items, public.items_view, public.item_secrets,
+revoke all on public.allowed_domains, public.allowed_emails, public.items, public.items_view, public.item_secrets,
               public.claim_attempts, public.reports, public.watches, public.notifications,
               public.admins, public.bans, public.tag_usage, public.keyword_synonyms,
               public.admin_logs
@@ -895,6 +902,7 @@ revoke execute on function public.create_item(jsonb, text), public.claim_item(bi
   public.admin_delete_item(bigint), public.admin_ban(uuid, text), public.admin_unban(uuid)
   from public, anon;
 grant execute on function public.update_item(bigint, jsonb, text) to authenticated;
+grant execute on function public.is_school_email(text) to service_role; -- 서버 API의 사용자 확인용
 grant execute on function public.create_item(jsonb, text), public.claim_item(bigint, text),
   public.complete_item(bigint), public.cancel_claim(bigint), public.is_school_email(text),
   public.is_admin(), public.is_banned(), public.assert_admin(),
